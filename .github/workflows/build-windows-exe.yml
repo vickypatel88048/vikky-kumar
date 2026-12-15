@@ -1,4 +1,4 @@
-name: Build Vicky AI for Windows
+name: Build and release Vicky AI for Windows
 
 on:
   push:
@@ -7,14 +7,15 @@ on:
       - 'app.py'
       - 'assistant/**'
       - 'requirements.txt'
+      - 'installer.iss'
       - '.github/workflows/build-windows-exe.yml'
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  build:
+  build-installer:
     runs-on: windows-latest
     steps:
       - name: Check out source
@@ -23,18 +24,29 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install dependencies
+      - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      - name: Build Windows executable
+      - name: Build desktop application
         run: |
-          pyinstaller --noconfirm --clean --windowed --name "Vicky AI" --collect-all PySide6 --collect-all pyttsx3 app.py
-      - name: Package executable
-        run: Compress-Archive -Path 'dist/Vicky AI/*' -DestinationPath 'Vicky-AI-Windows.zip' -Force
-      - name: Upload downloadable build
-        uses: actions/upload-artifact@v4
+          pyinstaller --noconfirm --clean --windowed --name "Vicky AI" --collect-all PySide6 --collect-all pyttsx3 --collect-all speech_recognition app.py
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+      - name: Create Windows installer
+        shell: pwsh
+        run: |
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $iscc)) { throw 'Inno Setup compiler was not found.' }
+          & $iscc installer.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup failed.' }
+      - name: Publish installer on GitHub Releases
+        uses: softprops/action-gh-release@v2
         with:
-          name: Vicky-AI-Windows
-          path: Vicky-AI-Windows.zip
-          retention-days: 30
+          tag_name: v0.1.0
+          name: Vicky AI Desktop Assistant v0.1.0
+          body: 'First Windows desktop installer build. Download Vicky-AI-Setup.exe, run it, and follow the setup wizard.'
+          files: dist/Vicky-AI-Setup.exe
+          make_latest: true
