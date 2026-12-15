@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import sys
-from PySide6.QtCore import QThread, Signal
+from PySide6.QtCore import QThread, Signal, Qt
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QGridLayout, QHBoxLayout, QLabel,
     QMainWindow, QPushButton, QTextEdit, QVBoxLayout, QWidget,
@@ -96,7 +96,7 @@ class MainWindow(QMainWindow):
         hero = QLabel("Hello! I'm Vicky.\nHow can I help you today?")
         hero.setObjectName("hero")
         hero.setMinimumHeight(118)
-        hero.setAlignment(__import__("PySide6.QtCore", fromlist=["Qt"]).Qt.AlignmentFlag.AlignCenter)
+        hero.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(hero)
 
         controls = QHBoxLayout()
